@@ -1,0 +1,23 @@
+MODULE    = windows.ui.core.dll
+IMPORTLIB = windows.ui.core
+
+STANDARDS = 2010
+DLLFLAGS  = -mwindows
+DLLS      = windows.ui.dll user32.dll kernel32.dll ntdll.dll ole32.dll oleaut32.dll combase.dll runtimeobject.dll uuid.dll advapi32.dll shcore.dll
+IMPORTS   = user32 kernel32 ntdll ole32 oleaut32 combase runtimeobject uuid advapi32 shcore
+INCLUDE   = include
+EXTRA_CFLAGS = -Wno-unused-const-variable -Wno-excess-elements -Wno-unused-variable -Wno-declaration-after-statement
+
+HEADERS   = private.h
+
+SOURCES      = main.c \
+            dispatcher.c \
+            window.c \
+            input.c \
+            spec_thunks.c
+
+DLL_TESTS = test_corewindow
+
+DLL_INSTALL = Windows
+
+SPECS     = windows.ui.core.spec

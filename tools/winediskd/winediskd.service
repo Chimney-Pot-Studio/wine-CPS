@@ -1,0 +1,16 @@
+[Unit]
+Description=Wine merged-root raw-block-device bridge daemon (winediskd)
+After=network.target
+
+[Service]
+Type=simple
+ExecStart=/usr/local/bin/winediskd
+Restart=on-failure
+# Must run as root: it opens /dev/sdX and other block devices on behalf of
+# Wine processes, translating Linux results into Windows-shaped structs and
+# serving them over /tmp/.winediskd.sock.
+User=root
+# Stale socket removal on restart is handled inside the daemon.
+
+[Install]
+WantedBy=multi-user.target

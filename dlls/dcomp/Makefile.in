@@ -1,0 +1,9 @@
+MODULE    = dcomp.dll
+
+EXTRADLLFLAGS = -Wb,--prefer-native
+
+IMPORTS = uuid runtimeobject
+
+SOURCES = \
+	device.c \
+	version.rc

@@ -1,0 +1,15 @@
+[Unit]
+Description=Wine merged-root user-profile guard daemon
+After=network.target
+
+[Service]
+Type=simple
+ExecStart=/usr/local/bin/wineusersd
+Restart=on-failure
+# Must run as root: it owns /users (0755 root) and creates profile symlinks
+# on behalf of non-root users after they consent via rustUAC.
+User=root
+# Remove a stale socket on restart is handled inside the daemon.
+
+[Install]
+WantedBy=multi-user.target

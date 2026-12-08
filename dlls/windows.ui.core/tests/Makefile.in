@@ -1,0 +1,5 @@
+TESTS = test_corewindow
+
+test_corewindow_SRCS = test_corewindow.c
+
+include $(top_builddir)/Makefile.rules

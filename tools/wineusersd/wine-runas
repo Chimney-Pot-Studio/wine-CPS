@@ -1,0 +1,33 @@
+#!/bin/bash
+# wine-runas — "Run as administrator" helper for merged-root Wine.
+#
+# Mirrors Windows' runas/ elevation: pop the rustUAC prompt in the user's
+# graphical session; if the user approves (entering their sudo password when
+# required), re-exec the target under sudo so it runs with administrator
+# (root) rights. The rustUAC password check runs `sudo -S -v`, which caches a
+# fresh sudo timestamp, so the following `sudo -E wine` does not re-prompt.
+#
+# Usage: wine-runas <program> [args...]
+
+UAC_BIN="/usr/local/bin/wineuac"
+WINE_BIN="${WINE_BIN:-/projects/wine/wine}"
+
+prog="$1"
+shift || true
+
+if [ -z "$prog" ]; then
+    echo "wine-runas: no program given" >&2
+    exit 1
+fi
+
+# Pop the UAC prompt. Approve (exit 0) -> proceed; deny (exit 1) -> abort.
+if [ -x "$UAC_BIN" ]; then
+    "$UAC_BIN" "$prog" "$(basename "$prog")" || exit 1
+else
+    # No UAC binary: fall back to a direct sudo attempt.
+    sudo -n true 2>/dev/null || { echo "wine-runas: elevation denied (no UAC)" >&2; exit 1; }
+fi
+
+# Re-exec the target as administrator (root) via sudo, preserving the
+# environment so the Wine prefix / DISPLAY are intact.
+exec sudo -E "$WINE_BIN" "$prog" "$@"

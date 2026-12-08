@@ -1,0 +1,9 @@
+# Auto-generated stub makefile; all rules forward to the top-level makefile
+
+all:
+all clean check test testclean i386-windows/findstr.exe_test-stripped.exe i386-windows/findstr.ok \
+  x86_64-windows/findstr.exe_test-stripped.exe x86_64-windows/findstr.ok i386-windows/findstr.o \
+  i386-windows/testlist.o i386-windows/findstr.exe_test.exe x86_64-windows/findstr.o \
+  x86_64-windows/testlist.o x86_64-windows/findstr.exe_test.exe:
+	@cd ../../.. && $(MAKE) programs/findstr/tests/$@
+.PHONY: all clean check test testclean

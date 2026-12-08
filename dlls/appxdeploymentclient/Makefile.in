@@ -1,0 +1,12 @@
+MODULE  = appxdeploymentclient.dll
+IMPORTLIB = appxdeploymentclient
+IMPORTS = combase advapi32
+
+SOURCES = \
+	classes.idl \
+	main.c \
+	package.c
+
+TESTS = test_appx
+test_appx_SOURCES = test_appx.c
+test_appx_LIBS = libappxdeploymentclient.a

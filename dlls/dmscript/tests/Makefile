@@ -1,0 +1,9 @@
+# Auto-generated stub makefile; all rules forward to the top-level makefile
+
+all:
+all clean check test testclean i386-windows/dmscript_test-stripped.exe i386-windows/dmscript.ok \
+  x86_64-windows/dmscript_test-stripped.exe x86_64-windows/dmscript.ok i386-windows/dmscript.o \
+  i386-windows/testlist.o i386-windows/dmscript_test.exe x86_64-windows/dmscript.o \
+  x86_64-windows/testlist.o x86_64-windows/dmscript_test.exe:
+	@cd ../../.. && $(MAKE) dlls/dmscript/tests/$@
+.PHONY: all clean check test testclean

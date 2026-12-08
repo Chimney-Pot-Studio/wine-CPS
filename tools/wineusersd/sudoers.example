@@ -1,0 +1,19 @@
+# wine-merged-root deployment — sudoers snippet (EXAMPLE, not installed by default)
+#
+# The UAC model REQUIRES the sudo password to be entered every time (there is
+# NO NOPASSWD shortcut — rustUAC always prompts and verifies the password via
+# `sudo -S -v`). Therefore do NOT grant NOPASSWD; grant plain password-required
+# sudo to the users who should be able to elevate:
+#
+#   %wineadmin ALL=(ALL) ALL
+#
+# (Members of the `wineadmin` group may run any command as root via sudo after
+# typing their password. rustUAC collects that password and verifies it.)
+#
+# If you intentionally want NOPASSWD (less secure, not recommended), you may add
+# it, but note rustUAC will still prompt for a password and verify it; the
+# sudoers NOPASSWD only affects the actual `sudo -E wine` re-exec behind the
+# UAC, which is already satisfied by the cached sudo timestamp from the UAC's
+# `sudo -S -v` check.
+#
+# Install with: sudo visudo -f /etc/sudoers.d/wine-merged-root

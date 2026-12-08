@@ -1,0 +1,47 @@
+#!/bin/sh
+# wine-userdel — remove a Wine (merged-root) user's representation.
+#
+# Deleting a registry-stored user removes the Wine-side artifacts only:
+#   1. the entry in C:\Windows\System32\config\wine-users.map
+#   2. the profile symlink  C:\users\<name>  (/users/<name>)
+#   3. the user's registry hive file (if any)
+# It does NOT touch the real Linux login account (no userdel).
+#
+# Must be run as root (or via sudo / UAC elevation). A non-root caller is
+# rejected so that only an administrator can remove a user mapping.
+set -e
+
+MAP=/windows/system32/config/wine-users.map
+
+if [ "$(id -u)" -ne 0 ]; then
+    echo "wine-userdel: must be run as root (or via UAC/sudo)." >&2
+    exit 1
+fi
+
+if [ $# -ne 1 ]; then
+    echo "usage: wine-userdel <linux-username>" >&2
+    exit 2
+fi
+
+NAME="$1"
+
+# 1. remove the map entry (if present)
+if [ -f "$MAP" ]; then
+    # use a temp file + grep to drop matching lines (field 0 == linux name)
+    TMP="$(mktemp)"
+    grep -v "^${NAME}:" "$MAP" > "$TMP" || true
+    cat "$TMP" > "$MAP"
+    rm -f "$TMP"
+fi
+
+# 2. remove the profile symlink (C:\users\<name>)
+rm -f "/users/${NAME}"
+
+# 3. remove the per-user hive file (best effort)
+rm -f "/windows/system32/config/user-${NAME}.reg" || true
+
+# Re-lock the registry tree after modification.
+chmod 0755 /windows/system32/config 2>/dev/null
+chmod 0644 /windows/system32/config/*.reg /windows/system32/config/wine-users.map 2>/dev/null
+
+echo "wine-userdel: removed Wine-side representation for '${NAME}'."

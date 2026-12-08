@@ -1,0 +1,7 @@
+MODULE    = powershell.exe
+
+EXTRADLLFLAGS = -mconsole -municode
+IMPORTS = appxdeploymentclient combase ucrtbase
+
+SOURCES = \
+	main.c

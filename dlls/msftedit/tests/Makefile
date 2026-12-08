@@ -1,0 +1,9 @@
+# Auto-generated stub makefile; all rules forward to the top-level makefile
+
+all:
+all clean check test testclean i386-windows/msftedit_test-stripped.exe i386-windows/richole.ok \
+  x86_64-windows/msftedit_test-stripped.exe x86_64-windows/richole.ok i386-windows/richole.o \
+  i386-windows/testlist.o i386-windows/msftedit_test.exe x86_64-windows/richole.o \
+  x86_64-windows/testlist.o x86_64-windows/msftedit_test.exe:
+	@cd ../../.. && $(MAKE) dlls/msftedit/tests/$@
+.PHONY: all clean check test testclean

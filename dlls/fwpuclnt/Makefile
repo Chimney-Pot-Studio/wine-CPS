@@ -1,0 +1,7 @@
+# Auto-generated stub makefile; all rules forward to the top-level makefile
+
+all:
+all clean i386-windows/main.o i386-windows/fwpuclnt.dll x86_64-windows/main.o \
+  x86_64-windows/fwpuclnt.dll:
+	@cd ../.. && $(MAKE) dlls/fwpuclnt/$@
+.PHONY: all clean

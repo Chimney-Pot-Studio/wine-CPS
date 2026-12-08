@@ -1,0 +1,18 @@
+[package]
+name = "wineuac"
+version = "0.1.0"
+edition = "2021"
+description = "Rust UAC simulator for Wine merged-root mode. Bridges Windows elevation prompts to sudo."
+default-run = "wineuac"
+
+[[bin]]
+name = "wineuac"
+path = "src/main.rs"
+
+[dependencies]
+gtk = "0.18"
+libc = "0.2"
+
+[profile.release]
+opt-level = 2
+lto = true
