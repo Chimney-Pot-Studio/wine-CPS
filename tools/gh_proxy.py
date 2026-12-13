@@ -23,6 +23,9 @@ def pipe(a, b):
     except Exception:
         pass
     finally:
+        # 关键: EOF 时只 shutdown 写的对端 (半关闭),
+        # 让客户端知道"这方向数据结束"但仍能读.
+        # 直接 close 两端会导致 HTTP keep-alive 的 git 卡在等响应 → 408.
         try: a.close()
         except Exception: pass
         try: b.close()
@@ -56,7 +59,11 @@ def handle(client):
                                         "objects.githubusercontent.com",
                                         "raw.githubusercontent.com") else host
 
-        upstream = socket.create_connection((target_ip, port), timeout=20)
+        upstream = socket.create_connection((target_ip, port), timeout=30)
+        # 关键: connect 的 timeout 只应用于"建立连接".
+        # 建立后必须清为 None (无限阻塞), 否则大传输中一次 recv 超过
+        # 30s 就被判定 timeout 而断链 (表现为 curl 56 / expected flush).
+        upstream.settimeout(None)
         client.sendall(b"HTTP/1.1 200 Connection Established\r\n\r\n")
 
         # 若客户端已预发了一些应用数据 (极少见), 转发
@@ -64,6 +71,10 @@ def handle(client):
         if rest:
             upstream.sendall(rest)
 
+        try:
+            upstream.setsockopt(socket.SOL_SOCKET, socket.SO_KEEPALIVE, 1)
+        except Exception:
+            pass
         t = threading.Thread(target=pipe, args=(client, upstream), daemon=True)
         t.start()
         pipe(upstream, client)

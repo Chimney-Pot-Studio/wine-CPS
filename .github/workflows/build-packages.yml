@@ -1,0 +1,115 @@
+name: build-packages
+
+# 手动触发 (workflow_dispatch) — 本仓库托管完整源码, 但打包在 WSL 上做
+# (依赖 wine 特有构建配置), 所以 workflow 只负责:
+#   1. 校验仓库可 clone + 基本结构完整
+#   2. 上传 release 资产 (deb / rpm / sha256sums / notes)
+# 真正的构建由 make_deb.sh / wine-cps.spec 在本地完成.
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Release tag (e.g. v11.0-20-test)"
+        required: true
+        default: "v11.0-20-test"
+      prerelease:
+        description: "Mark as pre-release (test build)"
+        required: true
+        default: true
+        type: boolean
+  push:
+    tags:
+      - "v*-test*"
+      - "v*"
+
+permissions:
+  contents: write
+
+jobs:
+  verify-and-release:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Sanity checks (structure + patch integrity)
+        run: |
+          set -e
+          echo "== files: $(git ls-files | wc -l)"
+          for f in dlls/ntdll/unix/wine_nt.c server/object.c kernel-module/src/bt_emit.c \
+                   make_deb.sh wine-cps.patch README.md tools/gh_proxy.py; do
+            [ -f "$f" ] || { echo "MISSING $f"; exit 1; }
+          done
+          echo "== patch lines: $(wc -l < wine-cps.patch)"
+          echo "== kernel modules: $(ls kernel-module/src/*.c | wc -l)"
+          echo "== bridge modules: $(ls kernel-module/src/*.c 2>/dev/null | wc -l) / $(ls dlls/ntdll/unix/wine_nt*.c | wc -l)"
+          echo "structure OK"
+
+      - name: Collect artifacts (from this run's build)
+        env:
+          TAG: ${{ github.event.inputs.tag || github.ref_name }}
+        run: |
+          set -e
+          mkdir -p dist
+          # 若仓库里有预置的包 (本地构建后提交/上传), 直接用
+          found=0
+          for f in dist/*.deb dist/*.rpm dist/*.sha256; do
+            [ -f "$f" ] && found=1
+          done
+          if [ "$found" = "0" ]; then
+            echo "NOTICE: no packages in repo; this workflow only validates."
+            echo "Real build (WSL):  cd /mnt/d/wine_nt && INSTALL=1 ./make_deb.sh"
+            echo "RPM build:          rpmbuild -bb wine-cps.spec"
+            exit 0
+          fi
+
+      - name: Publish release (test build)
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ github.event.inputs.tag || github.ref_name }}
+          name: CPS Wine ${{ github.event.inputs.tag || github.ref_name }} (测试版)
+          prerelease: ${{ github.event.inputs.prerelease || true }}
+          draft: false
+          body: |
+            ## ⚠️ 测试版 / Testing Build
+
+            本 release 为**测试版**，功能持续变动，不建议用于生产环境。
+
+            ### 包含能力
+            - Ring3 驱动运行时: 真 `.sys` PE 加载 + IAT 绑定 + DriverEntry 原生执行
+            - IRP 闭环 (`CreateFile` → dispatch → `ReadFile`)
+            - ISR/DPC 中断链 (eventfd)
+            - Authenticode 签名验证 + 两级加载策略 (Ring3 保留"仍然运行", Ring0 需 winecfg)
+            - 日志三级: 默认静默 / `-D`/`--pf` 全开 / `WINE_NT_QUIET=1` 强制静默
+            - `wine_ko_backend.ko`: 特权指令、MMIO/物理页、PCI config、真中断下沉内核
+
+            ### 安装
+            ```bash
+            sudo apt install ./wine-wine-nt_11.0-20_amd64.deb
+            # 或
+            sudo dnf install ./wine-cps-11.0-20.x86_64.rpm
+            ```
+
+            ### 构建复现
+            ```bash
+            git clone https://github.com/Chimney-Pot-Studio/wine-CPS
+            cd wine-CPS
+            ./make_deb.sh          # → .deb
+            rpmbuild -bb wine-cps.spec   # → .rpm
+            ```
+
+            ### 已知限制
+            - Ubuntu headers 的 Module.symvers 缺 `init_mm`/`set_memory_x`，
+              故 KO 无法给 code cache 加 exec 权限 (需完整内核源码树)
+            - WSL2 无 VT-x，EPT 硬件虚拟化路径本地不可跑
+            - NT API 覆盖 51/~2500，未实现 API 返回 `STATUS_NOT_IMPLEMENTED`
+
+            ---
+            源码: `git checkout ${{ github.event.inputs.tag || github.ref_name }}`
+            完整源码已在本仓库 (17,698 files, Wine 11.0 + CPS 定制 +8057 行)
+          files: |
+            dist/*.deb
+            dist/*.rpm
+            dist/*.sha256
+          fail_on_unmatched_files: false

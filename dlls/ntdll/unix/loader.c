@@ -3202,6 +3202,9 @@ static void parse_wine_target_args( int *argc, char *argv[] )
     main_argc = *argc;
 }
 
+/* wine_nt 日志早初始化 (见 wine_nt_log.c) */
+extern void wine_nt_log_init_early(void);
+
 DECLSPEC_EXPORT void __wine_main( int argc, char *argv[] )
 {
     main_argc = argc;
@@ -3215,6 +3218,12 @@ DECLSPEC_EXPORT void __wine_main( int argc, char *argv[] )
     if (main_argc > 0 && !wine_loader_path) wine_loader_path = strdup( main_argv[0] );
 
     parse_wine_target_args( &argc, argv );
+
+    /* wine_nt 日志: 在这里就初始化 (比驱动加载路径早得多).
+     * 之前只在 wnt_runtime_load_driver() 里 init, 导致
+     * "wine --pf cmd" / "winecfg --pf" 这类不加载驱动的场景无日志.
+     * 现在 -D / --pf / WINE_NT_DEBUG 对**任何** wine 命令立即生效. */
+    wine_nt_log_init_early();
 
     /* Merged-root: the whole registry (system + per-user hives) is owned by
      * root and mode 0600, so only root (or an administrator via UAC) may open

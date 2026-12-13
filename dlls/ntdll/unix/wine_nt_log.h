@@ -44,6 +44,7 @@ extern volatile int32_t g_wnt_log_level;
 
 /* 初始化 (幂等). 扫 /proc/self/cmdline 找 -D/--pf, 再查 WINE_NT_DEBUG. */
 void wine_nt_log_init(void);
+void wine_nt_log_init_early(void);
 
 /* 当前级别 (无锁读, 只读不改) */
 static inline int wnt_log_level(void)
